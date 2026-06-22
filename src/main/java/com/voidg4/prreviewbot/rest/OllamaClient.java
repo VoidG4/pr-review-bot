@@ -8,6 +8,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+/**
+ * Client for interacting with the Ollama API. It sends code to be reviewed and receives a structured JSON response containing identified issues.
+ * The model used for the review can be configured or automatically selected based on the provided configuration.
+ * The review process involves sending a request to the Ollama API with a prompt that instructs the model,
+ * to act as an expert code reviewer and return only a JSON object with the specified structure.
+ */
 @Component
 public class OllamaClient {
 
@@ -15,6 +21,12 @@ public class OllamaClient {
     private final ModelSelector modelSelector;
     private final String configuredModel;
 
+    /**
+     * Constructor for OllamaClient.
+     * @param baseUrl The base URL for the Ollama API, injected from application properties.
+     * @param configuredModel The model configured for use, injected from application properties. If set to "auto", the model will be selected automatically.
+     * @param modelSelector An instance of ModelSelector used to select the appropriate model when configuredModel is set to "auto".
+     */
     public OllamaClient(
             @Value("${ollama.base-url}") String baseUrl,
             @Value("${ollama.model}") String configuredModel,
@@ -26,6 +38,11 @@ public class OllamaClient {
         this.modelSelector = modelSelector;
     }
 
+    /**
+     * Reviews the provided code using the Ollama API. It constructs a request with the appropriate model and prompt, sends it to the API, and processes the response to return a structured result.
+     * @param code The code to be reviewed, provided as a string.
+     * @return An OllamaReviewResult containing the model used and the JSON response from the API, which includes identified issues in the code.
+     */
     public OllamaReviewResult review(String code) {
         String model = configuredModel.equals("auto")
                 ? modelSelector.selectModel()

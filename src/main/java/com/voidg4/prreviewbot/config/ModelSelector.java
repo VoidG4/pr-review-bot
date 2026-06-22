@@ -3,10 +3,18 @@ package com.voidg4.prreviewbot.config;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+/**
+ * This class is responsible for selecting the appropriate model based on the available RAM in the system.
+ * It checks the available RAM and selects a model accordingly, logging the selection process.
+ */
 @Slf4j
 @Component
 public class ModelSelector {
 
+    /**
+     * Selects the appropriate model based on the available RAM in the system.
+     * @return The name of the selected model.
+     */
     public String selectModel() {
         long availableRamGb = getAvailableRamGb();
         log.info("Available RAM: {}GB", availableRamGb);
