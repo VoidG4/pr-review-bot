@@ -39,21 +39,23 @@ public class OllamaClient {
     }
 
     /**
-     * Reviews the provided code using the Ollama API. It constructs a request with the appropriate model and prompt, sends it to the API, and processes the response to return a structured result.
-     * @param code The code to be reviewed, provided as a string.
-     * @return An OllamaReviewResult containing the model used and the JSON response from the API, which includes identified issues in the code.
+     * Sends a pre-built prompt to the Ollama LLM and returns the raw response.
+     *
+     * <p>Used by {@link com.voidg4.prreviewbot.service.ChunkedReviewService}
+     * which builds its own prompts via {@link com.voidg4.prreviewbot.service.PromptBuilderService}.
+     *
+     * @param prompt the full prompt string
+     * @return the raw LLM response with the model used
      */
-    public OllamaReviewResult review(String code) {
+    public OllamaReviewResult review(String prompt) {
         String model = configuredModel.equals("auto")
                 ? modelSelector.selectModel()
                 : configuredModel;
 
         OllamaRequest request = new OllamaRequest(
                 model,
-                "You are an expert code reviewer. Review the following code and return only a JSON object with this structure: " +
-                        "{\"issues\": [{\"line\": <line_number>, \"severity\": \"CRITICAL|WARNING|INFO\", \"description\": \"<what is wrong>\", \"suggestion\": \"<how to fix it>\"}]}. " +
-                        "Return only valid JSON, no explanation, no markdown backticks.",
-                code,
+                "You are an expert code reviewer. Return only valid JSON, no explanation, no markdown.",
+                prompt,
                 false
         );
 
@@ -64,7 +66,10 @@ public class OllamaClient {
                 .body(OllamaResponse.class);
 
         String raw = response != null ? response.response() : "";
-        String cleaned = raw.replaceAll("```json\\s*", "").replaceAll("```\\s*", "").trim();
+        String cleaned = raw
+                .replaceAll("```json\\s*", "")
+                .replaceAll("```\\s*", "")
+                .trim();
 
         return new OllamaReviewResult(model, cleaned);
     }
