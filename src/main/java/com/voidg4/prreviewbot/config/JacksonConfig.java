@@ -11,6 +11,10 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class JacksonConfig {
 
+    /**
+     * Configures the Jackson ObjectMapper to ignore unknown properties during deserialization.
+     * @return Configured ObjectMapper instance.
+     */
     @Bean
     public ObjectMapper objectMapper() {
         return new ObjectMapper()
