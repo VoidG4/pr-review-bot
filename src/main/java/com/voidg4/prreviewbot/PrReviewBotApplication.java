@@ -8,8 +8,8 @@ import org.springframework.scheduling.annotation.EnableAsync;
  * Main application class for the PR Review Bot.
  * This class serves as the entry point for the Spring Boot application.
  */
-@EnableAsync
 @SpringBootApplication
+@EnableAsync
 public class PrReviewBotApplication {
 
 	public static void main(String[] args) {
