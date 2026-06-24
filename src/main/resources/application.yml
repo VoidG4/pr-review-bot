@@ -19,3 +19,7 @@ server:
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+
+github:
+  token: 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
+  webhook-secret: prreviewbotpassword

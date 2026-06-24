@@ -1,7 +1,10 @@
 package com.voidg4.prreviewbot.config;
 
+import com.sun.management.OperatingSystemMXBean;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+
+import java.lang.management.ManagementFactory;
 
 /**
  * This class is responsible for selecting the appropriate model based on the available RAM in the system.
@@ -12,29 +15,28 @@ import org.springframework.stereotype.Component;
 public class ModelSelector {
 
     /**
-     * Selects the appropriate model based on the available RAM in the system.
-     * @return The name of the selected model.
+     * Selects the appropriate model based on the total system RAM.
+     * @return the name of the selected model
      */
     public String selectModel() {
-        long availableRamGb = getAvailableRamGb();
-        log.info("Available RAM: {}GB", availableRamGb);
+        long totalRamGb = getTotalSystemRamGb();
+        log.info("Total System RAM detected: {}GB", totalRamGb);
 
-        if (availableRamGb >= 32) {
+        if (totalRamGb >= 30) {
             log.info("Selected model: qwen2.5-coder:14b");
             return "qwen2.5-coder:14b";
-        } else if (availableRamGb >= 16) {
+        } else if (totalRamGb >= 14) {
             log.info("Selected model: qwen2.5-coder:3b");
-            return "qwen2.5-coder:3b";
+            return "qwen2.5-coder:14b";
         } else {
-            log.warn("Low RAM detected ({}GB). Review quality may be reduced.", availableRamGb);
+            log.warn("Low RAM detected ({}GB). Review quality may be reduced.", totalRamGb);
             return "qwen2.5-coder:3b";
         }
     }
 
-    private long getAvailableRamGb() {
-        Runtime runtime = Runtime.getRuntime();
-        long freeMemoryBytes = runtime.freeMemory() +
-                (runtime.maxMemory() - runtime.totalMemory());
-        return freeMemoryBytes / (1024 * 1024 * 1024);
+    private long getTotalSystemRamGb() {
+        OperatingSystemMXBean osBean = (OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean();
+        long totalPhysicalMemoryBytes = osBean.getTotalMemorySize();
+        return totalPhysicalMemoryBytes / (1024 * 1024 * 1024);
     }
 }
