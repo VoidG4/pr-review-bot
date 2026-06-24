@@ -31,6 +31,7 @@ public class ReviewService {
     private final PromptBuilderService promptBuilderService;
     private final ReviewSessionRepository reviewSessionRepository;
     private final ObjectMapper objectMapper;
+    private final AuditService auditService;
 
     /**
      * Performs a single-file code review and persists the session.
@@ -39,11 +40,15 @@ public class ReviewService {
      * @return the structured review response
      */
     public ReviewResponse review(ReviewRequest request) {
+        long startTime = System.currentTimeMillis();
         String prompt = promptBuilderService.buildFileReviewPrompt(request.code(), request.language());
         var result = ollamaClient.review(prompt);
         StructuredReviewResult structured = reviewParserService.parse(result.response());
 
         persist(request.code(), request.language(), result.model(), structured, null, null);
+
+        auditService.log("MANUAL_REVIEW", null, null, result.model(),
+                System.currentTimeMillis() - startTime, "SUCCESS");
 
         return new ReviewResponse(result.model(), structured);
     }

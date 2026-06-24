@@ -1,5 +1,6 @@
 package com.voidg4.prreviewbot.service;
 
+import com.voidg4.prreviewbot.config.RateLimiterConfig;
 import com.voidg4.prreviewbot.controller.dto.GitHubWebhookPayload;
 import com.voidg4.prreviewbot.controller.dto.ReviewResponse;
 import com.voidg4.prreviewbot.rest.GitHubClient;
@@ -27,6 +28,8 @@ public class WebhookService {
     private final GitHubClient gitHubClient;
     private final DiffParserService diffParserService;
     private final ReviewService reviewService;
+    private final AuditService auditService;
+    private final RateLimiterConfig rateLimiterConfig;
 
     /**
      * Processes a GitHub Pull Request webhook event asynchronously.
@@ -51,6 +54,15 @@ public class WebhookService {
         String repo = parts[1];
         int prNumber = payload.pullRequest().number();
         String commitSha = payload.pullRequest().head().sha();
+        long startTime = System.currentTimeMillis();
+        String modelUsed = "unknown";
+
+        // rate limiting per repo
+        if (!rateLimiterConfig.resolveBucket(fullName).tryConsume(1)) {
+            log.warn("Rate limit exceeded for repo: {}", fullName);
+            auditService.log("PR_REVIEW", fullName, prNumber, "none", 0, "RATE_LIMITED");
+            return;
+        }
 
         log.info("Processing PR#{} for {}", prNumber, fullName);
 
@@ -61,12 +73,15 @@ public class WebhookService {
 
             if (files.isEmpty()) {
                 log.warn("No files found in diff for PR#{}", prNumber);
+                auditService.log("PR_REVIEW", fullName, prNumber, modelUsed,
+                        System.currentTimeMillis() - startTime, "SKIPPED");
                 return;
             }
 
             // perform chunked review
             ReviewResponse response = reviewService.reviewFiles(files, "java", fullName, prNumber);
             List<ReviewIssue> issues = response.result().issues();
+            modelUsed = response.model();
 
             // post inline comments for each issue
             for (Map.Entry<String, String> file : files.entrySet()) {
@@ -88,9 +103,13 @@ public class WebhookService {
             gitHubClient.postSummaryComment(owner, repo, prNumber, summary);
 
             log.info("Review completed for PR#{} — {} issues found", prNumber, issues.size());
+            auditService.log("PR_REVIEW", fullName, prNumber, modelUsed,
+                    System.currentTimeMillis() - startTime, "SUCCESS");
 
         } catch (Exception e) {
             log.error("Failed to process PR#{}: {}", prNumber, e.getMessage());
+            auditService.log("PR_REVIEW", fullName, prNumber, modelUsed,
+                    System.currentTimeMillis() - startTime, "FAILURE");
         }
     }
 
