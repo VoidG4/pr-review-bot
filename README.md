@@ -76,7 +76,7 @@ Full API documentation available at `http://localhost:8080/swagger-ui.html`
 
 ## Tech Stack
 
-- **Java 21** + **Spring Boot 3.x**
+- **Java 21** + **Spring Boot 4.1.0**
 - **Ollama** — local LLM runtime
 - **PostgreSQL** + **Flyway** — persistence and migrations
 - **Bucket4j** — rate limiting
