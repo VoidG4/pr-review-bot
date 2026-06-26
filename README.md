@@ -1,4 +1,4 @@
-# 🤖 Private PR Code Review Bot
+# Private PR Code Review Bot
 
 A self-hosted GitHub Pull Request review bot powered by local LLMs via Ollama.
 **Zero code leaves the server** — designed for enterprise environments with strict data privacy requirements.
@@ -14,14 +14,14 @@ This bot runs entirely on your infrastructure.
 
 ## Features
 
-- 🔍 **Automated PR reviews** — triggered by GitHub webhooks on every PR open/update
-- 🧩 **Chunked summarization** — reviews each file independently, then performs cross-file analysis
-- 💬 **Inline GitHub comments** — posts comments directly on PR lines, just like Copilot
-- 🤖 **Adaptive model selection** — automatically picks the best model based on available RAM
-- 🔐 **HMAC-SHA256 webhook verification** — ensures requests come from GitHub
-- 📊 **Audit logging** — tracks every review with timing, model used, and status
-- ⚡ **Rate limiting** — 10 reviews/hour per repo via Bucket4j
-- 🔔 **Notifications** — Teams, Slack, or email when review completes
+- **Automated PR reviews** — triggered by GitHub webhooks on every PR open/update
+- **Chunked summarization** — reviews each file independently, then performs cross-file analysis
+- **Inline GitHub comments** — posts comments directly on PR lines, just like Copilot
+- **Adaptive model selection** — automatically picks the best model based on available RAM
+- **HMAC-SHA256 webhook verification** — ensures requests come from GitHub
+- **Audit logging** — tracks every review with timing, model used, and status
+- **Rate limiting** — 10 reviews/hour per repo via Bucket4j
+- **Notifications** — Teams, Slack, or email when review completes
 
 ## Model recommendations
 
@@ -86,8 +86,8 @@ Full API documentation available at `http://localhost:8080/swagger-ui.html`
 ## Architecture
 
 ```
-┌─────────────────────────────────────────┐
-│            Spring Boot App              │
+┌────────────────────────────────────────┐
+│            Spring Boot App             │
 │  ┌──────────┐  ┌──────────┐            │
 │  │  webhook │  │  review  │            │
 │  └──────────┘  └──────────┘            │
