@@ -79,7 +79,7 @@ public class WebhookService {
             }
 
             // perform chunked review
-            ReviewResponse response = reviewService.reviewFiles(files, "java", fullName, prNumber);
+            ReviewResponse response = reviewService.reviewFiles(files, "auto-detect", fullName, prNumber);
             List<ReviewIssue> issues = response.result().issues();
             modelUsed = response.model();
 
@@ -87,6 +87,7 @@ public class WebhookService {
             for (Map.Entry<String, String> file : files.entrySet()) {
                 String path = file.getKey();
                 issues.stream()
+                        .filter(issue -> path.equals(issue.file()))
                         .filter(issue -> issue.line() > 0)
                         .forEach(issue -> {
                             String body = formatInlineComment(issue);

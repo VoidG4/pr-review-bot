@@ -17,8 +17,7 @@ import java.util.Map;
  * Service responsible for orchestrating code review requests.
  *
  * <p>For single-file reviews, delegates directly to {@link OllamaClient}.
- * For multi-file reviews, uses {@link ChunkedReviewService} which performs
- * per-file analysis followed by cross-file analysis.
+ * For multi-file reviews, uses an Adaptive Strategy (Whole vs Chunked) based on token size.
  */
 @Slf4j
 @Service
@@ -27,6 +26,7 @@ public class ReviewService {
 
     private final OllamaClient ollamaClient;
     private final ChunkedReviewService chunkedReviewService;
+    private final WholeReviewService wholeReviewService; // <--- ADDED THE NEW SERVICE
     private final ReviewParserService reviewParserService;
     private final PromptBuilderService promptBuilderService;
     private final ReviewSessionRepository reviewSessionRepository;
@@ -34,10 +34,7 @@ public class ReviewService {
     private final AuditService auditService;
 
     /**
-     * Performs a single-file code review and persists the session.
-     *
-     * @param request the review request containing code and optional language
-     * @return the structured review response
+     * Performs a single-file code review and persists the session. (Manual API)
      */
     public ReviewResponse review(ReviewRequest request) {
         long startTime = System.currentTimeMillis();
@@ -54,18 +51,31 @@ public class ReviewService {
     }
 
     /**
-     * Performs a multi-file chunked review and persists the session.
-     *
-     * @param files    map of filename to file content
-     * @param language the programming language
-     * @param repo     the GitHub repository name
-     * @param prNumber the Pull Request number
-     * @return the structured review response
+     * Performs an adaptive multi-file review (Whole or Chunked) and persists the session.
      */
     public ReviewResponse reviewFiles(Map<String, String> files, String language, String repo, Integer prNumber) {
-        StructuredReviewResult structured = chunkedReviewService.review(files, language);
-        String modelUsed = ollamaClient.review("").model(); // get current model
+        // 1. Calculate characters and estimate Tokens
+        int totalChars = files.values().stream().mapToInt(String::length).sum();
+        int estimatedTokens = totalChars / 4;
 
+        String modelUsed = ollamaClient.getSelectedModel();
+
+        // 3. Set the Threshold
+        int threshold = modelUsed.contains("14b") ? 20000 : 4000;
+        log.info("PR Size: ~{} tokens. Threshold: {}. Model: {}", estimatedTokens, threshold, modelUsed);
+
+        StructuredReviewResult structured;
+
+        // 4. Adaptive Strategy (Routing)
+        if (estimatedTokens <= threshold) {
+            log.info("▶ Strategy: WHOLE REVIEW (Small/Medium PR - Fits in Context Window)");
+            structured = wholeReviewService.review(files, language);
+        } else {
+            log.info("▶ Strategy: CHUNKED REVIEW (Large PR - OOM Error Protection)");
+            structured = chunkedReviewService.review(files, language);
+        }
+
+        // 5. Persist session
         persist(null, language, modelUsed, structured, repo, prNumber);
 
         return new ReviewResponse(modelUsed, structured);

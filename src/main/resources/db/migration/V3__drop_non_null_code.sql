@@ -1,0 +1,1 @@
+ALTER TABLE review_session ALTER COLUMN code DROP NOT NULL;

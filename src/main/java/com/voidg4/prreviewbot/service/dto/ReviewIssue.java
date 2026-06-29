@@ -7,8 +7,8 @@ import lombok.Builder;
  */
 @Builder
 public record ReviewIssue(
+        String file,
         int line,
         String severity,
         String description,
-        String suggestion
-) {}
+        String suggestion) {}

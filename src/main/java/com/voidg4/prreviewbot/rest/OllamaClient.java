@@ -73,4 +73,10 @@ public class OllamaClient {
 
         return new OllamaReviewResult(model, cleaned);
     }
+
+    public String getSelectedModel() {
+        return configuredModel.equals("auto")
+                ? modelSelector.selectModel()
+                : configuredModel;
+    }
 }
